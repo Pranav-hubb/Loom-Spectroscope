@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loom Spectroscope — Weave the Light. Decode the Spectrum.</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top Gameplay HUD (Active during PLAYING, PAUSED, LEVEL_COMPLETE, GAME_OVER) -->
+    <header id="hud" class="hud hidden" aria-label="Game Status">
+      <div class="hud-group hud-left">
+        <div class="hud-badge level-badge">
+          <span class="hud-label" id="hud-level-num">LEVEL 1 / 5</span>
+          <span class="hud-subvalue" id="hud-level-name">FIRST THREAD</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">ATTEMPTS</span>
+          <span class="hud-value" id="hud-attempts">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="target-header">
+          <span class="hud-label">TARGET:</span>
+          <span class="hud-target-name" id="hud-target">HYDROGEN</span>
+        </div>
+        <div class="spectrum-compare">
+          <div class="spectrum-slot">
+            <span class="spectrum-slot-label">REQUIRED SPECTRUM</span>
+            <div class="spectrum-bar" id="hud-req-spectrum"></div>
+          </div>
+          <div class="spectrum-slot">
+            <span class="spectrum-slot-label">CURRENT SPECTRUM</span>
+            <div class="spectrum-bar" id="hud-cur-spectrum"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="energy-panel">
+          <div class="energy-header">
+            <span class="hud-label">ENERGY:</span>
+            <span class="hud-value" id="hud-energy-text">100%</span>
+          </div>
+          <div class="energy-track">
+            <div class="energy-fill" id="hud-energy-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-hud-restart" class="hud-btn" title="Restart Level (R)">
+            <span class="btn-icon">&#8635;</span>
+            <span class="btn-label">RESTART</span>
+          </button>
+          <button id="btn-hud-pause" class="hud-btn" title="Pause Game (ESC)">
+            <span class="btn-icon">&#10074;&#10074;</span>
+            <span class="btn-label">PAUSE</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Playfield Canvas -->
+    <main id="canvas-wrap">
+      <canvas id="gameCanvas" aria-label="Loom Spectroscope Playfield"></canvas>
+
+      <!-- Contextual Tutorial Banner (Level 1) -->
+      <div id="tutorial-banner" class="tutorial-banner hidden">
+        <div class="tutorial-pill" id="tutorial-text">AIM THE LIGHT</div>
+      </div>
+    </main>
+
+    <!-- Bottom Quick Controls Hint -->
+    <footer id="controls-strip" class="controls-strip hidden">
+      <span><kbd>MOUSE</kbd> / <kbd>A</kbd><kbd>D</kbd> Aim</span>
+      <span><kbd>W</kbd><kbd>S</kbd> Fine Aim</span>
+      <span><kbd>SPACE</kbd> / <kbd>CLICK</kbd> Launch</span>
+      <span><kbd>R</kbd> Restart</span>
+      <span><kbd>ESC</kbd> Pause</span>
+    </footer>
+
+    <!-- ==================== OVERLAYS ==================== -->
+
+    <!-- MAIN MENU -->
+    <section id="screen-menu" class="overlay-screen active" aria-label="Main Menu">
+      <div class="menu-card glass-panel">
+        <div class="crest-emblem" aria-hidden="true">
+          <span class="crest-ring"></span>
+          <span class="crest-prism"></span>
+        </div>
+        <p class="menu-eyebrow">OPTICAL WEAVING SANCTUM</p>
+        <h1 class="game-title">LOOM SPECTROSCOPE</h1>
+        <p class="game-tagline">WEAVE THE LIGHT. DECODE THE SPECTRUM.</p>
+
+        <div class="spectrum-divider" aria-hidden="true"></div>
+
+        <nav class="menu-buttons" aria-label="Main Navigation">
+          <button id="btn-play" class="btn-primary btn-menu">
+            <span class="btn-glow"></span>
+            <span class="btn-text">PLAY</span>
+          </button>
+          <button id="btn-level-select" class="btn-secondary btn-menu">
+            <span class="btn-text">LEVEL SELECT</span>
+          </button>
+          <button id="btn-how-to-play" class="btn-secondary btn-menu">
+            <span class="btn-text">HOW TO PLAY</span>
+          </button>
+          <button id="btn-settings" class="btn-secondary btn-menu">
+            <span class="btn-text">SETTINGS</span>
+          </button>
+        </nav>
+
+        <p class="menu-mantra">AIM &rarr; REBOUND &rarr; DISPERSE &rarr; MATCH &rarr; UNLOCK</p>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECT -->
+    <section id="screen-levels" class="overlay-screen hidden" aria-label="Level Select">
+      <div class="panel-wide glass-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">LOOM CHAMBERS</p>
+            <h2 class="panel-title">LEVEL SELECT</h2>
+          </div>
+          <button id="btn-levels-back" class="btn-ghost">&larr; BACK</button>
+        </div>
+
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY -->
+    <section id="screen-howto" class="overlay-screen hidden" aria-label="How To Play">
+      <div class="panel-wide glass-panel howto-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">WEAVER'S CODEX</p>
+            <h2 class="panel-title">HOW TO PLAY</h2>
+          </div>
+          <button id="btn-howto-back" class="btn-ghost">&larr; BACK</button>
+        </div>
+
+        <div class="howto-layout">
+          <div class="howto-steps">
+            <div class="howto-step">
+              <span class="step-num">1</span>
+              <div>
+                <h3>1. AIM</h3>
+                <p>Aim the light emitter with your mouse or <kbd>A</kbd><kbd>D</kbd> / <kbd>Arrows</kbd>. Use <kbd>W</kbd><kbd>S</kbd> for fine precision.</p>
+              </div>
+            </div>
+            <div class="howto-step">
+              <span class="step-num">2</span>
+              <div>
+                <h3>2. REBOUND</h3>
+                <p>Use angled bumpers to redirect the light. Direct shots cannot activate spectroscopes or locks!</p>
+              </div>
+            </div>
+            <div class="howto-step">
+              <span class="step-num">3</span>
+              <div>
+                <h3>3. DISPERSE</h3>
+                <p>Send the rebounded beam through spectroscope prism nodes to separate spectral bands.</p>
+              </div>
+            </div>
+            <div class="howto-step">
+              <span class="step-num">4</span>
+              <div>
+                <h3>4. MATCH</h3>
+                <p>Match the absorption lines required by the chamber's target element.</p>
+              </div>
+            </div>
+            <div class="howto-step">
+              <span class="step-num">5</span>
+              <div>
+                <h3>5. AVOID</h3>
+                <p>Time your shots past moving and glowing tangled warp threads to preserve Energy.</p>
+              </div>
+            </div>
+            <div class="howto-step">
+              <span class="step-num">6</span>
+              <div>
+                <h3>6. UNLOCK</h3>
+                <p>Strike the Elemental Lock with the exact decoded spectrum to open the gate.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="howto-demo-box">
+            <div class="demo-header">
+              <span class="demo-badge">LIVE OPTICS DEMONSTRATION</span>
+              <span class="demo-caption">Aim &rarr; Rebound &rarr; Disperse &rarr; Unlock</span>
+            </div>
+            <canvas id="demoCanvas" width="460" height="300"></canvas>
+            <div class="howto-controls-card">
+              <h4>CONTROLS</h4>
+              <ul>
+                <li><strong>Mouse Move / Click:</strong> Aim &amp; Launch</li>
+                <li><strong>W A S D / Arrows:</strong> Aim &amp; Fine-Tune</li>
+                <li><strong>SPACE:</strong> Launch Beam</li>
+                <li><strong>R:</strong> Instant Restart &nbsp;|&nbsp; <strong>ESC:</strong> Pause</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="screen-settings" class="overlay-screen hidden" aria-label="Settings">
+      <div class="panel-medium glass-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">SYSTEM CALIBRATION</p>
+            <h2 class="panel-title">SETTINGS</h2>
+          </div>
+          <button id="btn-settings-back" class="btn-ghost">&larr; BACK</button>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <h3>SOUND EFFECTS</h3>
+              <p>Procedural chimes, prism resonances, and impacts</p>
+            </div>
+            <button id="toggle-sound" class="toggle-btn on" type="button">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>AMBIENT MUSIC</h3>
+              <p>Generative synthesizer loom soundscape</p>
+            </div>
+            <button id="toggle-music" class="toggle-btn on" type="button">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3>VISUAL EFFECTS</h3>
+              <p>High-density spectral particles, rays, and impact flashes</p>
+            </div>
+            <button id="toggle-effects" class="toggle-btn on" type="button">ON</button>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row danger-row">
+            <div>
+              <h3>RESET PROGRESS</h3>
+              <p>Clear unlocked levels, completions, and high scores</p>
+            </div>
+            <button id="btn-reset-progress" class="btn-danger" type="button">RESET PROGRESS</button>
+          </div>
+
+          <div id="reset-confirm-box" class="reset-confirm hidden">
+            <p>Erase all unlocked chambers and saved scores?</p>
+            <div class="confirm-actions">
+              <button id="btn-confirm-reset" class="btn-danger" type="button">CONFIRM RESET</button>
+              <button id="btn-cancel-reset" class="btn-ghost" type="button">CANCEL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE MENU -->
+    <section id="screen-pause" class="overlay-screen hidden" aria-label="Game Paused">
+      <div class="panel-small glass-panel modal-pop">
+        <p class="panel-kicker">WEAVE SUSPENDED</p>
+        <h2 class="panel-title">GAME PAUSED</h2>
+        <div class="spectrum-divider" aria-hidden="true"></div>
+        <div class="modal-buttons">
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-pause-restart" class="btn-secondary">RESTART LEVEL</button>
+          <button id="btn-pause-levels" class="btn-secondary">LEVEL SELECT</button>
+          <button id="btn-pause-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL COMPLETE -->
+    <section id="screen-level-complete" class="overlay-screen hidden" aria-label="Level Complete">
+      <div class="panel-small glass-panel modal-pop">
+        <p class="panel-kicker">SPECTRUM DECODED</p>
+        <h2 class="panel-title" id="lc-title">LEVEL 1 COMPLETE</h2>
+        <p class="lc-subtitle" id="lc-subtitle">HYDROGEN LOCK UNLOCKED</p>
+        <div class="spectrum-bar lc-spectrum" id="lc-spectrum"></div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-val" id="lc-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ENERGY</span>
+            <span class="stat-val" id="lc-energy">100%</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ATTEMPTS</span>
+            <span class="stat-val" id="lc-attempts">1</span>
+          </div>
+        </div>
+
+        <div class="modal-buttons">
+          <button id="btn-next-level" class="btn-primary">NEXT LEVEL &rarr;</button>
+          <button id="btn-lc-replay" class="btn-secondary">REPLAY LEVEL</button>
+          <button id="btn-lc-levels" class="btn-ghost">LEVEL SELECT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section id="screen-game-over" class="overlay-screen hidden" aria-label="Weave Failed">
+      <div class="panel-small glass-panel modal-pop danger-panel">
+        <p class="panel-kicker danger-kicker">ENERGY DEPLETED</p>
+        <h2 class="panel-title">WEAVE FAILED</h2>
+        <p class="lc-subtitle" id="go-reason">The spectroscope loom lost optical coherence.</p>
+
+        <div class="stats-grid two-col">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-val" id="go-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ATTEMPTS</span>
+            <span class="stat-val" id="go-attempts">1</span>
+          </div>
+        </div>
+
+        <div class="modal-buttons">
+          <button id="btn-try-again" class="btn-primary">TRY AGAIN</button>
+          <button id="btn-go-levels" class="btn-secondary">LEVEL SELECT</button>
+          <button id="btn-go-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL VICTORY -->
+    <section id="screen-victory" class="overlay-screen hidden" aria-label="Masterweave Complete">
+      <div class="panel-victory glass-panel modal-pop">
+        <p class="panel-kicker victory-kicker">GRAND HARMONIC CONVERGENCE</p>
+        <h1 class="victory-title">MASTERWEAVE COMPLETE</h1>
+        <p class="victory-subtitle">THE SPECTRUM HAS BEEN DECODED.</p>
+        <div class="spectrum-divider" aria-hidden="true"></div>
+
+        <div class="victory-stats">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span class="stat-val gold" id="vic-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TOTAL ATTEMPTS</span>
+            <span class="stat-val" id="vic-attempts">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">REMAINING ENERGY</span>
+            <span class="stat-val emerald" id="vic-energy">100%</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LEVELS COMPLETED</span>
+            <span class="stat-val cyan" id="vic-levels">5 / 5</span>
+          </div>
+          <div class="stat-box wide">
+            <span class="stat-label">COMPLETION TIME</span>
+            <span class="stat-val" id="vic-time">00:00</span>
+          </div>
+        </div>
+
+        <div class="modal-buttons row">
+          <button id="btn-play-again" class="btn-primary">PLAY AGAIN</button>
+          <button id="btn-vic-levels" class="btn-secondary">LEVEL SELECT</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
